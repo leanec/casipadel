@@ -9,16 +9,18 @@ export function isRemontada(match: Match): boolean {
   return r.winner === 'A' ? r.sets[0].a < r.sets[0].b : r.sets[0].b < r.sets[0].a
 }
 
-/** 🧹 Barridas del día: parejas que ganaron sus 3 partidos */
+/**
+ * 🧹 Barridas del día: parejas que ganaron todos los partidos de su jornada,
+ * sin dejar ninguno sin jugar. Con 4 parejas son los 3 de siempre; con 3
+ * parejas alcanza con los 2; en la serie de 4 jugadores, 3-0.
+ */
 export function sweepTeamIds(session: Session): string[] {
   return session.teams
     .filter(t => {
-      const played = session.matches.filter(
-        m => m.result !== undefined && (m.teamAId === t.id || m.teamBId === t.id),
-      )
+      const propios = session.matches.filter(m => m.teamAId === t.id || m.teamBId === t.id)
       return (
-        played.length === 3 &&
-        played.every(m => m.result?.winner === (m.teamAId === t.id ? 'A' : 'B'))
+        propios.length >= 2 &&
+        propios.every(m => m.result?.winner === (m.teamAId === t.id ? 'A' : 'B'))
       )
     })
     .map(t => t.id)

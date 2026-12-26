@@ -102,7 +102,9 @@ export default function History() {
                   </span>
                 </p>
               )}
-              <p className="tnum mt-1 text-[11px] text-mute">{played}/6 partidos</p>
+              <p className="tnum mt-1 text-[11px] text-mute">
+                {played}/{s.matches.length} partidos
+              </p>
 
               {confirming && (
                 <div

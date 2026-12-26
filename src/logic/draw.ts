@@ -1,4 +1,5 @@
 import type { Session, Team, TeamColor } from '../data/types'
+import { esCantidadValida } from './formato'
 import { pickTeamNames } from './names'
 import { randInt, shuffle, uuid } from './random'
 
@@ -42,7 +43,7 @@ export function pairHistory(
   return out
 }
 
-/** Todos los emparejamientos perfectos de los ids (con 8 jugadores son 105) */
+/** Todos los emparejamientos perfectos de los ids (con 8 jugadores son 105, con 6: 15, con 4: 3) */
 function* perfectMatchings(ids: string[]): Generator<[string, string][]> {
   if (ids.length === 0) {
     yield []
@@ -101,7 +102,7 @@ export function minRepeats(playerIds: string[], history: Map<string, PairHistory
 }
 
 /**
- * Sortea 4 parejas a partir de los 8 jugadores seleccionados.
+ * Sortea las parejas a partir de los jugadores seleccionados (4, 6 u 8).
  * Con historial elige el matching óptimo: menos duplas repetidas → menos
  * encuentros previos → revive la dupla más vieja. Empate total ⇒ azar entre
  * los óptimos (la gracia del bolillero no se pierde).
@@ -110,7 +111,9 @@ export function drawTeams(
   playerIds: string[],
   history?: Map<string, PairHistoryEntry>,
 ): Team[] {
-  if (playerIds.length !== 8) throw new Error('El sorteo necesita exactamente 8 jugadores')
+  if (!esCantidadValida(playerIds.length)) {
+    throw new Error('El sorteo necesita 4, 6 u 8 jugadores')
+  }
   const shuffled = shuffle(playerIds)
 
   let pairs: [string, string][] = []
@@ -129,18 +132,14 @@ export function drawTeams(
     }
     pairs = bests[randInt(bests.length)]
   } else {
-    for (let i = 0; i < 8; i += 2) pairs.push([shuffled[i], shuffled[i + 1]])
+    for (let i = 0; i < shuffled.length; i += 2) pairs.push([shuffled[i], shuffled[i + 1]])
   }
 
-  const names = pickTeamNames(4)
-  const teams: Team[] = []
-  for (let i = 0; i < 4; i++) {
-    teams.push({
-      id: uuid(),
-      playerIds: pairs[i],
-      name: names[i],
-      color: TEAM_COLORS[i],
-    })
-  }
-  return teams
+  const names = pickTeamNames(pairs.length)
+  return pairs.map((pair, i) => ({
+    id: uuid(),
+    playerIds: pair,
+    name: names[i],
+    color: TEAM_COLORS[i],
+  }))
 }

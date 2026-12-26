@@ -15,11 +15,11 @@
 ## Qué hace
 
 ### Jornada del lunes
-1. **Sorteo con memoria** — se eligen los 8 jugadores que vinieron y se sortean 4 parejas evitando repeticiones históricas (busca el matching perfecto sobre ~105 combinaciones; si no existe, minimiza duplas repetidas). Animación de revelado con confeti.
-2. **Fixture automático** — 3 rondas × 2 canchas = 6 partidos, todos contra todos entre las 4 parejas. Cada cancha se puede reasignar a mano.
+1. **Sorteo con memoria** — se eligen los jugadores que vinieron (**4, 6 u 8**: también hay jornadas cortas) y se sortean las parejas evitando repeticiones históricas (con 8, busca el matching perfecto entre ~105 combinaciones; si no existe, minimiza duplas repetidas). Animación de revelado con confeti.
+2. **Fixture automático** según cuántos vinieron: con **8**, 3 rondas × 2 canchas = 6 partidos, todos contra todos entre las 4 parejas; con **6**, tres parejas todos contra todos en una cancha (cada una descansa una ronda); con **4**, dos parejas juegan una serie de 3 partidos. Cada cancha se puede reasignar a mano.
 3. **Resultados** — modo rápido (tocar el ganador) o detallado por sets: **1 set corto, 2 sets o 2 sets + súper tiebreak a 10**, con validación de marcadores reales (6-x, 7-5, 7-6, TB 10-x).
 4. **Tabla del día en vivo** — PJ, PG, sets y diferencia de juegos, ordenada por los criterios de desempate. Se puede **compartir como imagen** en cualquier momento (en curso o terminada).
-5. **Cierre y campeones** — al completar los 6 partidos se corona a la pareja campeona (empate total de criterios ⇒ co-campeones), con celebración y resumen compartible.
+5. **Cierre y campeones** — al completar los partidos se corona a la pareja campeona (empate total de criterios ⇒ co-campeones), con celebración y resumen compartible. Si el lunes se estira, se puede cerrar con menos partidos jugados.
 
 ### Temporada
 - **Ranking ELO** — base 1000, K=32, se recalcula siempre desde el historial (nunca se guarda un ELO viejo): partidos, títulos, rachas, movimiento vs. la jornada anterior, sparkline de evolución, forma y mejor dupla. Decae por inactividad: desde la 3ª ausencia seguida, −10 pts por lunes ausente hasta el piso de 1000 (invitados y sin debutar exentos).

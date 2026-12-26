@@ -17,9 +17,27 @@ describe('drawTeams', () => {
     }
   })
 
-  it('rechaza cantidades distintas de 8', () => {
-    expect(() => drawTeams(['a', 'b'])).toThrow()
-    expect(() => drawTeams(Array.from({ length: 7 }, (_, i) => `p${i}`))).toThrow()
+  it.each([4, 6])(
+    'con %i jugadores arma parejas disjuntas que cubren a todos (200 corridas)',
+    n => {
+      const ids = Array.from({ length: n }, (_, i) => `p${i}`)
+      for (let run = 0; run < 200; run++) {
+        const teams = drawTeams(ids)
+        const all = teams.flatMap(t => t.playerIds)
+        expect(teams).toHaveLength(n / 2)
+        expect(teams.every(t => t.playerIds.length === 2)).toBe(true)
+        expect(new Set(all).size).toBe(n)
+        expect([...all].sort()).toEqual([...ids].sort())
+        expect(new Set(teams.map(t => t.color)).size).toBe(n / 2)
+        expect(new Set(teams.map(t => t.name)).size).toBe(n / 2)
+      }
+    },
+  )
+
+  it('rechaza impares, menos de 4 y más de 8', () => {
+    for (const n of [0, 2, 3, 5, 7, 10]) {
+      expect(() => drawTeams(Array.from({ length: n }, (_, i) => `p${i}`))).toThrow()
+    }
   })
 })
 
@@ -115,5 +133,34 @@ describe('sorteo con memoria', () => {
     const drawn = new Set(teams.map(t => pairKey(t.playerIds[0], t.playerIds[1])))
     // la única forma de minimizar la "vejez" es revivir las 4 duplas de la 1ª jornada
     expect(drawn).toEqual(new Set(byCircle[0].map(([a, b]) => pairKey(a, b))))
+  })
+
+  it('con 4 jugadores agota las 3 duplas posibles y después repite la más vieja', () => {
+    const cuatro = ['p0', 'p1', 'p2', 'p3']
+    const s1 = weekSession('2026-09-14', [
+      ['p0', 'p1'],
+      ['p2', 'p3'],
+    ])
+    const s2 = weekSession('2026-09-21', [
+      ['p0', 'p2'],
+      ['p1', 'p3'],
+    ])
+    const duplasDe = (teams: { playerIds: [string, string] }[]) =>
+      teams.map(t => pairKey(t.playerIds[0], t.playerIds[1])).sort()
+
+    // queda una sola combinación inédita: p0-p3 / p1-p2
+    let h = pairHistory([s2, s1])
+    expect(minRepeats(cuatro, h)).toBe(0)
+    for (let run = 0; run < 20; run++) {
+      expect(duplasDe(drawTeams(cuatro, h))).toEqual([pairKey('p0', 'p3'), pairKey('p1', 'p2')])
+    }
+
+    // jugadas las 3: todas repiten, gana la de la 1ª jornada
+    const s3 = weekSession('2026-09-28', [
+      ['p0', 'p3'],
+      ['p1', 'p2'],
+    ])
+    h = pairHistory([s3, s2, s1])
+    expect(duplasDe(drawTeams(cuatro, h))).toEqual([pairKey('p0', 'p1'), pairKey('p2', 'p3')])
   })
 })

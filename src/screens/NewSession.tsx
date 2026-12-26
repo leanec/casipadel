@@ -3,10 +3,19 @@ import { useNavigate } from 'react-router-dom'
 import { useLeague } from '../data/store'
 import { activeSession } from '../logic/selectors'
 import { defaultSessionDate } from '../logic/dates'
+import { JUGADORES_MAX, JUGADORES_MIN, esCantidadValida, formatoDe } from '../logic/formato'
 import Avatar from '../components/Avatar'
 import BigButton from '../components/BigButton'
 import EmptyState from '../components/EmptyState'
 import PageHeader from '../components/PageHeader'
+
+/** Por qué todavía no se puede sortear con la cantidad elegida */
+function ayudaDe(n: number): string {
+  if (n === 0) return 'Elegí 4, 6 u 8 jugadores para sortear'
+  if (n % 2 === 1) return 'Las parejas son de a 2: sumá o sacá uno'
+  if (n < JUGADORES_MIN) return `Se necesitan al menos ${JUGADORES_MIN} para armar dos parejas`
+  return `Con 2 canchas entran hasta ${JUGADORES_MAX}`
+}
 
 export default function NewSession() {
   const { league, actions } = useLeague()
@@ -27,14 +36,14 @@ export default function NewSession() {
       return next
     })
 
-  if (league.players.length < 8) {
+  if (league.players.length < JUGADORES_MIN) {
     return (
       <div>
         <PageHeader title="Nuevo sorteo" />
         <EmptyState
           emoji="🧍🧍🧍"
           title="Faltan jugadores"
-          text={`Hay ${league.players.length} cargados y se necesitan 8 para sortear.`}
+          text={`Hay ${league.players.length} cargados y se necesitan al menos ${JUGADORES_MIN} para sortear.`}
         >
           <BigButton onClick={() => navigate('/players')}>Ir a jugadores</BigButton>
         </EmptyState>
@@ -58,7 +67,7 @@ export default function NewSession() {
   }
 
   const dateTaken = league.sessions.some(s => s.date === date)
-  const canDraw = selected.size === 8
+  const canDraw = esCantidadValida(selected.size)
 
   return (
     <div>
@@ -83,8 +92,9 @@ export default function NewSession() {
       <div className="mt-6 flex items-baseline justify-between">
         <span className="section-title">Jugadores</span>
         <p className="tnum font-display text-2xl">
-          <span className={canDraw ? 'text-lime' : ''}>{selected.size}</span>
-          <span className="text-lg text-mute">/8</span>
+          <span className={canDraw ? 'text-lime' : selected.size > 0 ? 'text-tangerine' : ''}>
+            {selected.size}
+          </span>
         </p>
       </div>
 
@@ -119,8 +129,11 @@ export default function NewSession() {
           🎲 ¡Sortear!
         </BigButton>
         {!canDraw && (
-          <p className="mt-2 text-center text-xs text-mute">
-            Elegí 8 jugadores para sortear
+          <p className="mt-2 text-center text-xs text-mute">{ayudaDe(selected.size)}</p>
+        )}
+        {canDraw && (
+          <p className="mt-2 text-center text-xs font-semibold text-lime/80">
+            {formatoDe(selected.size).descripcion}
           </p>
         )}
       </div>

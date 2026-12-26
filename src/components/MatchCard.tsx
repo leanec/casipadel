@@ -12,6 +12,7 @@ export default function MatchCard({
   players,
   readOnly = false,
   venganza = false,
+  showCourt = true,
   onOpen,
 }: {
   match: Match
@@ -21,6 +22,8 @@ export default function MatchCard({
   readOnly?: boolean
   /** 🔪 El cruce tiene una venganza pendiente entre los jugadores */
   venganza?: boolean
+  /** Etiqueta de cancha: se apaga en las jornadas de una sola cancha */
+  showCourt?: boolean
   onOpen?: () => void
 }) {
   const hexA = TEAM_HEX[teamA.color]
@@ -45,7 +48,7 @@ export default function MatchCard({
           <span className="text-[10px] font-bold uppercase tracking-wider text-mute">
             R{match.round}
           </span>
-          <CourtBadge court={match.court} />
+          {showCourt && <CourtBadge court={match.court} />}
           {venganza && (
             <span aria-label="Venganza pendiente" title="Venganza pendiente">
               🔪

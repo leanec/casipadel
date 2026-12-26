@@ -1,5 +1,5 @@
 import type { DayTableModel, SeasonSummaryModel, SessionSummaryModel } from '../logic/summary'
-import type { PreviaModel } from '../logic/previa'
+import { filasDeEquipos, type PreviaModel } from '../logic/previa'
 import type { CronicaModel } from '../logic/cronica'
 
 /**
@@ -163,6 +163,11 @@ function footer(ctx: CanvasRenderingContext2D, y = IMAGE_SIZE.h - 56) {
   tracking(ctx, 0)
 }
 
+/** Inicio de una tabla de hasta 4 parejas: con menos filas se centra en el lugar de las 4 */
+function topCentrado(top: number, filas: number, filaH: number, gap: number): number {
+  return top + (Math.max(0, 4 - filas) * (filaH + gap)) / 2
+}
+
 function setup(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   canvas.width = IMAGE_SIZE.w
   canvas.height = IMAGE_SIZE.h
@@ -220,9 +225,9 @@ export async function drawSessionSummary(
   ctx.fillText(ellipsis(ctx, model.championTeamName.toUpperCase(), 900), 540, 560)
 
   // tabla del día
-  const top = 630
   const rowH = 108
   const gap = 16
+  const top = topCentrado(630, model.rows.length, rowH, gap)
   model.rows.forEach((row, i) => {
     const y = top + i * (rowH + gap)
     glassCard(ctx, 60, y, 960, rowH, 24)
@@ -240,7 +245,8 @@ export async function drawSessionSummary(
 
     ctx.textAlign = 'right'
     ctx.font = `44px ${FONT_DISPLAY}`
-    ctx.fillStyle = row.won === 3 ? LIME : INK
+    // lima = barrida (récord perfecto del día, con 2, 3 o 4 parejas)
+    ctx.fillStyle = row.badges !== '' ? LIME : INK
     const score = `${row.won}–${row.lost}`
     ctx.fillText(score, 940, y + rowH / 2)
     if (row.badges !== '') {
@@ -250,9 +256,9 @@ export async function drawSessionSummary(
     }
   })
 
-  // badges del día como chips centradas
+  // badges del día como chips centradas (debajo de la última fila de la tabla)
   if (model.badgeLines.length > 0) {
-    const chipY = top + 4 * (rowH + gap) + 26
+    const chipY = top + model.rows.length * (rowH + gap) + 26
     ctx.font = `600 24px ${FONT_BODY}`
     const gapX = 16
     const widths = model.badgeLines.map(t => ctx.measureText(t).width + 56)
@@ -327,9 +333,9 @@ export async function drawDayTable(
   ctx.fillText('ΔJ', X.dj, 430)
   tracking(ctx, 0)
 
-  const top = 460
   const rowH = 150
   const gap = 20
+  const top = topCentrado(460, model.rows.length, rowH, gap)
   model.rows.forEach((row, i) => {
     const y = top + i * (rowH + gap)
     const primero = row.pos === 1
@@ -419,11 +425,15 @@ export async function drawPrevia(canvas: HTMLCanvasElement, model: PreviaModel):
   let top: number
   const conEquipos = model.equipos.length > 0
   if (conEquipos) {
-    const cardW = 470
+    // hasta 3 parejas entran en una fila (misma regla que filasDeEquipos de la previa)
+    const columnas = model.equipos.length <= 3 ? model.equipos.length : 2
+    const filas = filasDeEquipos(model.equipos.length)
+    const separacion = 20
+    const cardW = (960 - separacion * (columnas - 1)) / columnas
     const cardH = 170
     model.equipos.forEach((eq, i) => {
-      const x = 60 + (i % 2) * (cardW + 20)
-      const y = 380 + Math.floor(i / 2) * (cardH + 18)
+      const x = 60 + (i % columnas) * (cardW + separacion)
+      const y = 380 + Math.floor(i / columnas) * (cardH + 18)
       glassCard(ctx, x, y, cardW, cardH, 24)
       avatar(ctx, x + 58, y + 60, 34, eq.hue1, eq.emoji1)
       avatar(ctx, x + 138, y + 60, 34, eq.hue2, eq.emoji2)
@@ -437,7 +447,7 @@ export async function drawPrevia(canvas: HTMLCanvasElement, model: PreviaModel):
       ctx.fillText(ellipsis(ctx, eq.nombre.toUpperCase(), cardW - 48), x + 24, y + 152)
       tracking(ctx, 0)
     })
-    top = 380 + 2 * (cardH + 18) + 26
+    top = 380 + filas * (cardH + 18) + 26
   } else {
     top = 366
   }

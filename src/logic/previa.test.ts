@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { League, Match, Player, Session, Team } from '../data/types'
-import { buildPrevia } from './previa'
+import { buildPrevia, filasDeEquipos } from './previa'
 
 function player(id: string, name: string): Player {
   return { id, name, emoji: '🎾', hue: 100, createdAt: '' }
@@ -159,5 +159,57 @@ describe('buildPrevia', () => {
     expect(m.lineas).toEqual([])
     expect(m.equipos).toEqual([])
     expect(m.statusLabel).toBe('SE VIENE EL LUNES')
+  })
+})
+
+describe('previa con jornadas cortas', () => {
+  /** Jornada en curso con las parejas que vinieron, sin resultados */
+  function corta(
+    id: string,
+    date: string,
+    duplas: [string, string][],
+    cruces: [number, number][],
+  ): Session {
+    const t = duplas.map(([a, b], i) => team(`${id}-T${i + 1}`, a, b))
+    return {
+      id,
+      date,
+      playerIds: duplas.flat(),
+      teams: t,
+      matches: cruces.map(([a, b], i) => ({
+        id: `${id}-${i + 1}`,
+        round: (i + 1) as 1 | 2 | 3,
+        court: 1 as const,
+        teamAId: t[a].id,
+        teamBId: t[b].id,
+      })),
+      status: 'live',
+    }
+  }
+
+  it('filasDeEquipos: hasta 3 parejas entran en una fila; con 4 son dos', () => {
+    expect(filasDeEquipos(2)).toBe(1)
+    expect(filasDeEquipos(3)).toBe(1)
+    expect(filasDeEquipos(4)).toBe(2)
+  })
+
+  it('con 4 jugadores muestra las 2 parejas y entra hasta 6 líneas', () => {
+    const l = ligaBase()
+    l.sessions.push(corta('s4', '2026-10-12', [['fede', 'nico'], ['vale', 'gonza']], [[0, 1], [0, 1], [0, 1]]))
+    const m = buildPrevia(l, new Date(2026, 9, 17))
+    expect(m.live).toBe(true)
+    expect(m.equipos.map(e => e.jugadores)).toEqual(['Fede & Nico', 'Vale & Gonza'])
+    // una sola fila de parejas deja lugar para las 6 líneas (con 4 parejas eran 4)
+    expect(m.lineas).toHaveLength(6)
+  })
+
+  it('con 6 jugadores muestra las 3 parejas', () => {
+    const l = ligaBase()
+    l.sessions.push(
+      corta('s4', '2026-10-12', [['fede', 'nico'], ['vale', 'gonza'], ['cams', 'lu']], [[0, 1], [0, 2], [1, 2]]),
+    )
+    const m = buildPrevia(l, new Date(2026, 9, 17))
+    expect(m.equipos.map(e => e.jugadores)).toEqual(['Fede & Nico', 'Vale & Gonza', 'Cami & Lu'])
+    expect(m.lineas).toHaveLength(6)
   })
 })

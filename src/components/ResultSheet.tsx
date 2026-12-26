@@ -57,6 +57,10 @@ export default function ResultSheet({
   const teamB = session.teams.find(t => t.id === fresh.teamBId)
   if (teamA === undefined || teamB === undefined) return null
 
+  // jornadas cortas (4 o 6 jugadores): una sola cancha, la etiqueta y el
+  // cambio de cancha sobran
+  const unaCancha = new Set(session.matches.map(m => m.court)).size === 1
+
   const hexA = TEAM_HEX[teamA.color]
   const hexB = TEAM_HEX[teamB.color]
   const namesA = teamA.playerIds.map(id => (players.get(id)?.name ?? '?')).join(' · ')
@@ -111,7 +115,7 @@ export default function ResultSheet({
           <span className="text-[10px] font-bold uppercase tracking-wider text-mute">
             Ronda {fresh.round}
           </span>
-          <CourtBadge court={fresh.court} />
+          {!unaCancha && <CourtBadge court={fresh.court} />}
         </div>
         <button onClick={onClose} className="px-2 text-lg text-mute" aria-label="Cerrar">
           ✕
@@ -247,13 +251,15 @@ export default function ResultSheet({
           Quitar resultado
         </button>
       )}
-      <button
-        type="button"
-        onClick={() => actions.swapCourt(session.id, fresh.id)}
-        className="mt-1 w-full py-2 text-xs text-mute underline"
-      >
-        Cambiar a cancha {fresh.court === 1 ? 2 : 1}
-      </button>
+      {!unaCancha && (
+        <button
+          type="button"
+          onClick={() => actions.swapCourt(session.id, fresh.id)}
+          className="mt-1 w-full py-2 text-xs text-mute underline"
+        >
+          Cambiar a cancha {fresh.court === 1 ? 2 : 1}
+        </button>
+      )}
     </Sheet>
   )
 }

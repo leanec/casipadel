@@ -37,6 +37,17 @@ export interface PreviaModel {
   lineas: PreviaLinea[]
 }
 
+/** El máximo de líneas que entra en la tarjeta cuando no hay parejas */
+const MAX_LINEAS = 6
+
+/**
+ * Filas de tarjetas de parejas de la previa: hasta 3 entran en una sola fila;
+ * con 4 van dos filas de a dos. La imagen usa la misma regla para ubicarlas.
+ */
+export function filasDeEquipos(equipos: number): number {
+  return equipos <= 3 ? 1 : 2
+}
+
 function nombresDe(league: League, session: Session, teamIds: string[]): string {
   const nombres = teamIds
     .map(tid => session.teams.find(t => t.id === tid))
@@ -173,7 +184,8 @@ export function buildPrevia(league: League, now: Date = new Date()): PreviaModel
           emoji2: p2?.emoji ?? '🎾',
         }
       }),
-      lineas: lineas.slice(0, 4),
+      // cada fila de parejas se come dos líneas de color
+      lineas: lineas.slice(0, MAX_LINEAS - 2 * (filasDeEquipos(live.teams.length) - 1)),
     }
   }
 
@@ -182,6 +194,6 @@ export function buildPrevia(league: League, now: Date = new Date()): PreviaModel
     statusLabel: 'SE VIENE EL LUNES',
     live: false,
     equipos: [],
-    lineas: lineas.slice(0, 6),
+    lineas: lineas.slice(0, MAX_LINEAS),
   }
 }

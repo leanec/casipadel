@@ -118,13 +118,18 @@ export default function Home() {
                 <span className="text-xs text-mute">{formatShortDate(live.date)}</span>
               </div>
               <p className="tnum font-display mt-3 text-xl uppercase">
-                {live.matches.filter(m => m.result !== undefined).length}/6 partidos
+                {live.matches.filter(m => m.result !== undefined).length}/{live.matches.length}{' '}
+                partidos
               </p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <motion.div
                   className="h-full rounded-full bg-lime"
                   animate={{
-                    width: `${(live.matches.filter(m => m.result !== undefined).length / 6) * 100}%`,
+                    width: `${
+                      (live.matches.filter(m => m.result !== undefined).length /
+                        live.matches.length) *
+                      100
+                    }%`,
                   }}
                 />
               </div>

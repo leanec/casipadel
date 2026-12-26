@@ -196,3 +196,31 @@ describe('decaimiento por inactividad', () => {
     )
   })
 })
+
+describe('jornadas cortas', () => {
+  /** Serie de 4 jugadores: T1 contra T2 tres veces */
+  function serie(ganadores: ('A' | 'B')[]): Session {
+    return session(
+      's4',
+      '2026-10-12',
+      [team('T1', 'p1', 'p2'), team('T2', 'p3', 'p4')],
+      ganadores.map((w, i) => match(`m${i + 1}`, 'T1', 'T2', (i + 1) as 1 | 2 | 3, w)),
+    )
+  }
+
+  it('la serie de 4 jugadores mueve el ELO partido a partido y sigue cero-suma', () => {
+    const barrida = computeElo(league([serie(['A', 'A', 'A'])]))
+    // el primer partido vale ±16 como siempre; los siguientes pesan menos (ya es favorito)
+    expect(barrida.get('p1')).toBeGreaterThan(ELO_BASE + 16)
+    expect(barrida.get('p3')).toBeLessThan(ELO_BASE - 16)
+    const total = [...barrida.values()].reduce((a, b) => a + b, 0)
+    expect(total).toBe(4 * ELO_BASE)
+  })
+
+  it('ganar la serie 2-1 sube menos que barrerla 3-0', () => {
+    const ajustada = computeElo(league([serie(['A', 'B', 'A'])]))
+    const barrida = computeElo(league([serie(['A', 'A', 'A'])]))
+    expect(ajustada.get('p1')).toBeGreaterThan(ELO_BASE)
+    expect(barrida.get('p1')).toBeGreaterThan(ajustada.get('p1') ?? Number.POSITIVE_INFINITY)
+  })
+})

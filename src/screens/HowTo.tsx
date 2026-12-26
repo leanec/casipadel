@@ -27,7 +27,11 @@ const PREMIOS = [
     nombre: 'Rey de la remontada',
     texto: 'Ganar un partido después de perder el primer set (hay que cargar los sets).',
   },
-  { emoji: '🧹', nombre: 'La escoba', texto: 'Barrer una jornada: ganar los 3 partidos del mismo lunes.' },
+  {
+    emoji: '🧹',
+    nombre: 'La escoba',
+    texto: 'Barrer una jornada: ganar todos los partidos del mismo lunes, sin dejar ninguno sin jugar.',
+  },
   {
     emoji: '🔪',
     nombre: 'El Cobrador',

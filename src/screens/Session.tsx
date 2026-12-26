@@ -59,6 +59,11 @@ export default function Session() {
   if (session === undefined) return <Navigate to="/" replace />
 
   const played = session.matches.filter(m => m.result !== undefined).length
+  const total = session.matches.length
+  const avance = total === 0 ? 0 : (played / total) * 100
+  const rondas = [...new Set(session.matches.map(m => m.round))].sort((a, b) => a - b)
+  // jornadas cortas (4 o 6 jugadores): una sola cancha, la etiqueta sobra
+  const unaCancha = new Set(session.matches.map(m => m.court)).size === 1
   const teamById = new Map(session.teams.map(t => [t.id, t]))
   const openMatch = session.matches.find(m => m.id === openMatchId) ?? null
   const closeAndCelebrate = () => {
@@ -81,7 +86,9 @@ export default function Session() {
             <h1 className="font-display truncate text-xl uppercase leading-none">
               {formatShortDate(session.date)}
             </h1>
-            <p className="tnum mt-0.5 text-[11px] text-mute">{played}/6 partidos</p>
+            <p className="tnum mt-0.5 text-[11px] text-mute">
+              {played}/{total} partidos
+            </p>
           </div>
         </div>
         {finished ? (
@@ -99,7 +106,7 @@ export default function Session() {
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
         <motion.div
           className="h-full rounded-full bg-lime"
-          animate={{ width: `${(played / 6) * 100}%` }}
+          animate={{ width: `${avance}%` }}
         />
       </div>
 
@@ -121,7 +128,7 @@ export default function Session() {
         </div>
       )}
 
-      {([1, 2, 3] as const).map(round => (
+      {rondas.map(round => (
         <section key={round} className="mt-6">
           <h3 className="section-title">Ronda {round}</h3>
           <div className="mt-2 flex flex-col gap-2.5">
@@ -140,6 +147,7 @@ export default function Session() {
                     players={players}
                     readOnly={finished}
                     venganza={partidosConDeuda.has(m.id)}
+                    showCourt={!unaCancha}
                     onOpen={() => setOpenMatchId(m.id)}
                   />
                 )
@@ -181,7 +189,7 @@ export default function Session() {
         </div>
       </section>
 
-      {!finished && played === 6 && (
+      {!finished && total > 0 && played === total && (
         <div className="glass mt-8 rounded-3xl border-lime/40 p-5 text-center">
           <p className="font-display text-xl uppercase">Jornada completa 🎉</p>
           <p className="mt-1 text-xs text-mute">Cerrala y coroná a los campeones</p>
@@ -191,12 +199,12 @@ export default function Session() {
         </div>
       )}
 
-      {!finished && played > 0 && played < 6 && (
+      {!finished && played > 0 && played < total && (
         <div className="glass mt-8 rounded-3xl p-5 text-center">
           <p className="font-display text-xl uppercase">Jornada incompleta</p>
           <p className="mt-1 text-xs text-mute">
-            Van {played} de 6: los que falten quedan sin jugar y no cuentan para la tabla ni el
-            ranking.
+            Van {played} de {total}: los que falten quedan sin jugar y no cuentan para la tabla ni
+            el ranking.
           </p>
           {confirmClose ? (
             <div className="mt-4 flex gap-3">
@@ -208,7 +216,7 @@ export default function Session() {
                 onClick={closeAndCelebrate}
                 className="font-display flex-1 rounded-full border border-danger/40 text-sm uppercase tracking-wide text-danger"
               >
-                Cerrar con {played}/6
+                Cerrar con {played}/{total}
               </button>
             </div>
           ) : (

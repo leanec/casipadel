@@ -31,7 +31,7 @@ export default function Draw() {
     if (session === undefined) navigate('/', { replace: true })
   }, [session, navigate])
 
-  // el bolillero mezcla los 8 mientras dura la fase inicial
+  // el bolillero mezcla a los jugadores mientras dura la fase inicial
   useEffect(() => {
     if (session === undefined || phase !== 'mixing') return
     setOrder(shuffle(session.playerIds))
@@ -39,7 +39,8 @@ export default function Draw() {
     return () => window.clearInterval(interval)
   }, [session, phase, runId])
 
-  // secuencia: mezcla → cartas boca abajo → flip
+  // secuencia: mezcla → cartas boca abajo → flip (una carta por pareja)
+  const parejas = session?.teams.length ?? 0
   useEffect(() => {
     if (prefersReducedMotion()) {
       setPhase('done')
@@ -50,10 +51,10 @@ export default function Draw() {
       return () => window.clearTimeout(t)
     }
     if (phase === 'reveal') {
-      const t = window.setTimeout(() => setPhase('done'), 4 * 140 + 750)
+      const t = window.setTimeout(() => setPhase('done'), parejas * 140 + 750)
       return () => window.clearTimeout(t)
     }
-  }, [phase, runId])
+  }, [phase, runId, parejas])
 
   if (session === undefined) return null
 

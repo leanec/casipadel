@@ -94,6 +94,62 @@ describe('sweepTeamIds', () => {
     }
     expect(sweepTeamIds(parcial)).toEqual([])
   })
+
+  /** Jornada corta armada a mano: equipos con sus jugadores y partidos (ganador relativo al primero) */
+  function corta(
+    equipos: [string, string, string][],
+    cruces: [string, string][],
+    ganadores: ('A' | 'B' | undefined)[],
+  ): Session {
+    return {
+      id: 'corta',
+      date: '2026-10-12',
+      playerIds: equipos.flatMap(([, p1, p2]) => [p1, p2]),
+      teams: equipos.map(([id, p1, p2]) => team(id, p1, p2)),
+      matches: cruces.map(([a, b], i) => {
+        const ganador = ganadores[i]
+        return match(
+          String(i + 1),
+          a,
+          b,
+          (i + 1) as 1 | 2 | 3,
+          ganador === undefined ? undefined : { winner: ganador },
+        )
+      }),
+      status: 'finished',
+    }
+  }
+
+  it('con 3 parejas (6 jugadores): ganar los 2 partidos también es barrida', () => {
+    const equipos: [string, string, string][] = [
+      ['A', 'pa', 'pb'],
+      ['B', 'pc', 'pd'],
+      ['C', 'pe', 'pf'],
+    ]
+    // R1 A-B, R2 A-C, R3 B-C
+    const completa = corta(equipos, [['A', 'B'], ['A', 'C'], ['B', 'C']], ['A', 'A', 'B'])
+    expect(sweepTeamIds(completa)).toEqual(['A'])
+    // B ganó el que jugó, pero perdió el primero
+    expect(sweepTeamIds(completa)).not.toContain('B')
+
+    // jornada incompleta: A va 1-0 pero le queda un partido
+    const parcial = corta(equipos, [['A', 'B'], ['A', 'C'], ['B', 'C']], ['A', undefined, undefined])
+    expect(sweepTeamIds(parcial)).toEqual([])
+  })
+
+  it('en la serie de 2 parejas (4 jugadores): barrida solo con el 3-0', () => {
+    const equipos: [string, string, string][] = [
+      ['A', 'pa', 'pb'],
+      ['B', 'pc', 'pd'],
+    ]
+    const serie = (ganadores: ('A' | 'B' | undefined)[]) =>
+      corta(equipos, [['A', 'B'], ['A', 'B'], ['A', 'B']], ganadores)
+    expect(sweepTeamIds(serie(['A', 'A', 'A']))).toEqual(['A'])
+    expect(sweepTeamIds(serie(['B', 'B', 'B']))).toEqual(['B'])
+    expect(sweepTeamIds(serie(['A', 'B', 'A']))).toEqual([])
+    // serie cerrada 2-0: le quedó un partido sin jugar
+    expect(sweepTeamIds(serie(['A', 'A', undefined]))).toEqual([])
+  })
 })
 
 describe('playerBadges', () => {
@@ -120,6 +176,25 @@ describe('playerBadges', () => {
     expect(playerBadges(l, 'pa').remontadas).toBe(1)
     expect(playerBadges(l, 'pb').remontadas).toBe(1)
     expect(playerBadges(l, 'pc').remontadas).toBe(0)
+  })
+
+  it('cuenta la barrida de una jornada corta (3 parejas, 2-0)', () => {
+    const jugadores = ['pa', 'pb', 'pc', 'pd', 'pe', 'pf'].map(player)
+    const s: Session = {
+      id: 's6',
+      date: '2026-10-05',
+      playerIds: jugadores.map(p => p.id),
+      teams: [team('A', 'pa', 'pb'), team('B', 'pc', 'pd'), team('C', 'pe', 'pf')],
+      matches: [
+        match('1', 'A', 'B', 1, { winner: 'A' }),
+        match('2', 'A', 'C', 2, { winner: 'A' }),
+        match('3', 'B', 'C', 3, { winner: 'B' }),
+      ],
+      status: 'finished',
+      championTeamIds: ['A'],
+    }
+    const l: League = { version: 1, players: jugadores, sessions: [s] }
+    expect(playerBadges(l, 'pa')).toEqual({ remontadas: 0, barridas: 1, bestStreak: 2 })
   })
 
   it('sin historial terminado no hay nada', () => {

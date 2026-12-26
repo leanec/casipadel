@@ -155,3 +155,49 @@ describe('buildSeasonSummary', () => {
     expect(m.jornadas).toBe(0)
   })
 })
+
+describe('imágenes con jornadas cortas', () => {
+  /** Serie de 4 jugadores: A contra B tres veces */
+  function serie(ganadores: ('A' | 'B' | undefined)[], status: Session['status'] = 'finished'): Session {
+    return {
+      id: 's4',
+      date: '2026-10-12',
+      playerIds: ['pa', 'pb', 'pc', 'pd'],
+      teams: [team('A', 'pa', 'pb'), team('B', 'pc', 'pd')],
+      matches: ganadores.map((winner, i) => ({
+        id: `s4-${i + 1}`,
+        round: (i + 1) as 1 | 2 | 3,
+        court: 1 as const,
+        teamAId: 'A',
+        teamBId: 'B',
+        ...(winner === undefined ? {} : { result: { winner } }),
+      })),
+      status,
+      ...(status === 'finished' ? { championTeamIds: ['A'] } : {}),
+    }
+  }
+
+  it('resumen de la serie: 2 filas, campeón, y la escoba solo con el 3-0', () => {
+    const l = league([serie(['A', 'A', 'B'])])
+    const m = buildSessionSummary(l, l.sessions[0])
+    expect(m.championNames).toBe('PA & PB')
+    expect(m.rows.map(r => [r.teamName, r.won, r.lost, r.badges])).toEqual([
+      ['Equipo A', 2, 1, ''],
+      ['Equipo B', 1, 2, ''],
+    ])
+    expect(m.badgeLines).toEqual([])
+
+    const barrida = league([serie(['A', 'A', 'A'])])
+    const mb = buildSessionSummary(barrida, barrida.sessions[0])
+    expect(mb.rows[0]).toMatchObject({ won: 3, lost: 0, badges: '🧹' })
+    expect(mb.badgeLines).toEqual(['🧹 Barrida · Equipo A'])
+  })
+
+  it('tabla del día en curso: el total es el de la jornada (1/3)', () => {
+    const l = league([serie(['B', undefined, undefined], 'live')])
+    const m = buildDayTable(l, l.sessions[0])
+    expect(m.statusLabel).toBe('EN CURSO · 1/3')
+    expect(m.rows).toHaveLength(2)
+    expect(m.rows[0]).toMatchObject({ pos: 1, teamName: 'Equipo B', played: 1, won: 1 })
+  })
+})
